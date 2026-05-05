@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — DW Librairie</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="layout">
+
+  <!-- ══════════════════════════════════════════════
+       SIDEBAR
+  ══════════════════════════════════════════════ -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">📚</div>
+      <h1>DW Librairie</h1>
+      <p>Data Warehouse M2</p>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Navigation</div>
+
+      <a class="nav-item active" data-page="dashboard" href="#">
+        <span class="icon">📊</span>
+        <span>Tableau de bord</span>
+      </a>
+      <a class="nav-item" data-page="analyses" href="#">
+        <span class="icon">🔍</span>
+        <span>Analyses</span>
+      </a>
+      <a class="nav-item" data-page="tables" href="#">
+        <span class="icon">🗄️</span>
+        <span>Tables du DW</span>
+      </a>
+      <a class="nav-item" data-page="architecture" href="#">
+        <span class="icon">⚙️</span>
+        <span>Architecture ETL</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="db-status">
+        <div class="db-dot" id="db-dot"></div>
+        <span id="db-status-text">Vérification…</span>
+      </div>
+      <div style="margin-top:8px;font-size:10px;">dw_librairie · localhost:5432</div>
+    </div>
+  </aside>
+
+  <!-- ══════════════════════════════════════════════
+       MAIN
+  ══════════════════════════════════════════════ -->
+  <div class="main">
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <div>
+        <div class="topbar-title" id="topbar-title">Tableau de bord</div>
+        <div class="topbar-sub"  id="topbar-sub">Vue d'ensemble du Data Warehouse</div>
+      </div>
+      <div class="topbar-right">
+        <span class="badge">PostgreSQL 18</span>
+        <span class="badge">Schéma en étoile</span>
+        <button class="refresh-btn" id="refresh-btn">↻ Rafraîchir</button>
+      </div>
+    </header>
+
+    <!-- Content -->
+    <div class="content">
+
+      <!-- ════════════════════════════════════════
+           PAGE 1 — TABLEAU DE BORD
+      ════════════════════════════════════════ -->
+      <section class="page active" id="page-dashboard">
+
+        <!-- KPIs -->
+        <div class="section-title">Indicateurs clés de performance</div>
+        <div class="kpi-grid">
+          <div class="kpi-card blue">
+            <div class="kpi-icon">💰</div>
+            <div class="kpi-label">Chiffre d'Affaires Total</div>
+            <div class="kpi-value" id="kpi-ca">—</div>
+            <div class="kpi-sub">SUM(chiffre_affaires)</div>
+          </div>
+          <div class="kpi-card green">
+            <div class="kpi-icon">📦</div>
+            <div class="kpi-label">Unités Vendues</div>
+            <div class="kpi-value" id="kpi-unites">—</div>
+            <div class="kpi-sub">SUM(quantite)</div>
+          </div>
+          <div class="kpi-card pink">
+            <div class="kpi-icon">📖</div>
+            <div class="kpi-label">Livres Distincts</div>
+            <div class="kpi-value" id="kpi-livres">—</div>
+            <div class="kpi-sub">COUNT DISTINCT(id_livre)</div>
+          </div>
+          <div class="kpi-card cyan">
+            <div class="kpi-icon">🏙️</div>
+            <div class="kpi-label">Villes Couvertes</div>
+            <div class="kpi-value" id="kpi-villes">—</div>
+            <div class="kpi-sub">COUNT DISTINCT(ville)</div>
+          </div>
+        </div>
+
+        <!-- Graphiques ligne 1 -->
+        <div class="section-title">Analyse par dimension</div>
+        <div class="charts-grid">
+
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <div class="chart-card-title">CA par Livre</div>
+                <div class="chart-card-subtitle">JOIN FAIT_VENTES · DIM_LIVRE</div>
+              </div>
+              <span class="chart-tag">Barres</span>
+            </div>
+            <div class="chart-wrap" id="chart-livre-wrap">
+              <canvas id="chart-livre"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <div class="chart-card-title">Répartition par Ville</div>
+                <div class="chart-card-subtitle">JOIN FAIT_VENTES · DIM_CLIENT</div>
+              </div>
+              <span class="chart-tag">Donut</span>
+            </div>
+            <div class="chart-wrap" id="chart-ville-wrap">
+              <canvas id="chart-ville"></canvas>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Graphiques ligne 2 -->
+        <div class="charts-grid">
+
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <div class="chart-card-title">Évolution par Trimestre</div>
+                <div class="chart-card-subtitle">JOIN FAIT_VENTES · DIM_TEMPS</div>
+              </div>
+              <span class="chart-tag">Courbe</span>
+            </div>
+            <div class="chart-wrap" id="chart-trim-wrap">
+              <canvas id="chart-trim"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <div class="chart-card-title">Top Clients</div>
+                <div class="chart-card-subtitle">JOIN FAIT_VENTES · DIM_CLIENT</div>
+              </div>
+              <span class="chart-tag">Horizontal</span>
+            </div>
+            <div class="chart-wrap" id="chart-clients-wrap">
+              <canvas id="chart-clients"></canvas>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ════════════════════════════════════════
+           PAGE 2 — ANALYSES DÉCISIONNELLES
+      ════════════════════════════════════════ -->
+      <section class="page" id="page-analyses">
+
+        <div class="section-title">CA par Livre</div>
+        <div class="table-card">
+          <div class="table-card-header">
+            <h3>Chiffre d'affaires par livre</h3>
+            <span class="table-row-count" id="tbl-livre-count">…</span>
+          </div>
+          <div id="tbl-livre"><div class="loading-block"><span class="spinner"></span> Chargement…</div></div>
+        </div>
+
+        <div class="analysis-grid">
+
+          <div>
+            <div class="section-title">CA par Ville</div>
+            <div class="table-card">
+              <div class="table-card-header">
+                <h3>Chiffre d'affaires par ville</h3>
+                <span class="table-row-count" id="tbl-ville-count">…</span>
+              </div>
+              <div id="tbl-ville"><div class="loading-block"><span class="spinner"></span> Chargement…</div></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-title">CA par Trimestre</div>
+            <div class="table-card">
+              <div class="table-card-header">
+                <h3>Chiffre d'affaires par trimestre</h3>
+                <span class="table-row-count" id="tbl-trim-count">…</span>
+              </div>
+              <div id="tbl-trim"><div class="loading-block"><span class="spinner"></span> Chargement…</div></div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="section-title">Top Clients</div>
+        <div class="table-card">
+          <div class="table-card-header">
+            <h3>Classement des meilleurs clients</h3>
+            <span class="table-row-count" id="tbl-clients-count">…</span>
+          </div>
+          <div id="tbl-clients"><div class="loading-block"><span class="spinner"></span> Chargement…</div></div>
+        </div>
+
+      </section>
+
+      <!-- ════════════════════════════════════════
+           PAGE 3 — TABLES DU DW
+      ════════════════════════════════════════ -->
+      <section class="page" id="page-tables">
+
+        <div class="section-title">Zone de staging</div>
+        <div class="table-card">
+          <div class="table-card-header">
+            <h3>STAGING_VENTES</h3>
+            <span class="table-row-count" id="cnt-staging">…</span>
+          </div>
+          <div id="tbl-staging"><div class="loading-block"><span class="spinner"></span></div></div>
+        </div>
+
+        <div class="section-title">Dimensions</div>
+
+        <div class="analysis-grid">
+          <div>
+            <div class="table-card">
+              <div class="table-card-header">
+                <h3>DIM_LIVRE</h3>
+                <span class="table-row-count" id="cnt-dim-livre">…</span>
+              </div>
+              <div id="tbl-dim-livre"><div class="loading-block"><span class="spinner"></span></div></div>
+            </div>
+          </div>
+          <div>
+            <div class="table-card">
+              <div class="table-card-header">
+                <h3>DIM_CLIENT</h3>
+                <span class="table-row-count" id="cnt-dim-client">…</span>
+              </div>
+              <div id="tbl-dim-client"><div class="loading-block"><span class="spinner"></span></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-card-header">
+            <h3>DIM_TEMPS</h3>
+            <span class="table-row-count" id="cnt-dim-temps">…</span>
+          </div>
+          <div id="tbl-dim-temps"><div class="loading-block"><span class="spinner"></span></div></div>
+        </div>
+
+        <div class="section-title">Table de faits</div>
+        <div class="table-card">
+          <div class="table-card-header">
+            <h3>FAIT_VENTES (avec JOINs)</h3>
+            <span class="table-row-count" id="cnt-faits">…</span>
+          </div>
+          <div id="tbl-faits"><div class="loading-block"><span class="spinner"></span></div></div>
+        </div>
+
+      </section>
+
+      <!-- ════════════════════════════════════════
+           PAGE 4 — ARCHITECTURE ETL
+      ════════════════════════════════════════ -->
+      <section class="page" id="page-architecture">
+
+        <!-- Pipeline ETL -->
+        <div class="section-title">Pipeline BenETL</div>
+        <div class="etl-pipeline">
+
+          <div class="etl-step extract">
+            <div class="etl-step-icon">📂</div>
+            <h4>EXTRACT</h4>
+            <p>Lecture du fichier source <strong>ventes.csv</strong> via BenETL</p>
+            <span class="tech-tag">BenETL · CSV</span>
+          </div>
+
+          <div class="etl-step transform">
+            <div class="etl-step-icon">⚡</div>
+            <h4>TRANSFORM</h4>
+            <p>Conversion des dates, calcul du <strong>chiffre d'affaires</strong>, nettoyage des données</p>
+            <span class="tech-tag">BenETL · Java</span>
+          </div>
+
+          <div class="etl-step load">
+            <div class="etl-step-icon">💾</div>
+            <h4>LOAD</h4>
+            <p>Insertion dans <strong>STAGING_VENTES</strong> via connexion JDBC</p>
+            <span class="tech-tag">JDBC · PostgreSQL</span>
+          </div>
+
+          <div class="etl-step sql">
+            <div class="etl-step-icon">🗄️</div>
+            <h4>SQL</h4>
+            <p>Alimentation du <strong>schéma en étoile</strong> depuis le staging via pgAdmin</p>
+            <span class="tech-tag">SQL · pgAdmin 4</span>
+          </div>
+
+        </div>
+
+        <!-- Détail des étapes -->
+        <div class="section-title">Détail des transformations</div>
+        <div class="analysis-grid" style="margin-bottom:32px;">
+
+          <div class="table-card">
+            <div class="table-card-header"><h3>📥 Données sources (ventes.csv)</h3></div>
+            <div class="table-scroll">
+              <table>
+                <thead><tr>
+                  <th>Champ CSV</th><th>Type</th><th>Destination staging</th>
+                </tr></thead>
+                <tbody>
+                  <tr><td>id</td><td>integer</td><td>entity_id</td></tr>
+                  <tr><td>date</td><td>string</td><td>date → conversion DATE</td></tr>
+                  <tr><td>titre</td><td>string</td><td>titre</td></tr>
+                  <tr><td>auteur</td><td>string</td><td>auteur</td></tr>
+                  <tr><td>genre</td><td>string</td><td>genre</td></tr>
+                  <tr><td>client</td><td>string</td><td>nom_client</td></tr>
+                  <tr><td>ville</td><td>string</td><td>ville</td></tr>
+                  <tr><td>quantite</td><td>integer</td><td>quantite</td></tr>
+                  <tr><td>prix</td><td>decimal</td><td>prix_unitaire</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <div class="table-card-header"><h3>📤 Alimentation schéma en étoile</h3></div>
+            <div class="table-scroll">
+              <table>
+                <thead><tr>
+                  <th>Table cible</th><th>Source staging</th><th>Logique</th>
+                </tr></thead>
+                <tbody>
+                  <tr><td>DIM_LIVRE</td><td>titre, auteur, genre</td><td>DISTINCT + séquence</td></tr>
+                  <tr><td>DIM_CLIENT</td><td>nom_client, ville</td><td>DISTINCT + séquence</td></tr>
+                  <tr><td>DIM_TEMPS</td><td>date</td><td>EXTRACT(jour/mois/année)</td></tr>
+                  <tr><td>FAIT_VENTES</td><td>toutes colonnes</td><td>JOIN clés + qty × prix</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Schéma en étoile visuel -->
+        <div class="section-title">Schéma en étoile — dw_librairie</div>
+        <div class="star-schema">
+
+          <!-- Ligne haute : DIM_TEMPS -->
+          <div class="star-row">
+            <div class="star-table">
+              <h4>⏰ DIM_TEMPS</h4>
+              <ul class="col-list">
+                <li class="pk">🔑 id_temps</li>
+                <li>jour</li>
+                <li>mois</li>
+                <li>annee</li>
+                <li>trimestre</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Ligne centrale : DIM_LIVRE — FAIT_VENTES — DIM_CLIENT -->
+          <div class="star-row">
+            <div class="star-table">
+              <h4>📖 DIM_LIVRE</h4>
+              <ul class="col-list">
+                <li class="pk">🔑 id_livre</li>
+                <li>titre</li>
+                <li>genre</li>
+                <li>auteur</li>
+              </ul>
+            </div>
+
+            <span class="star-connector">——</span>
+
+            <div class="star-table fact">
+              <h4>⭐ FAIT_VENTES</h4>
+              <ul class="col-list">
+                <li class="pk">🔑 id_vente</li>
+                <li class="fk">🔗 id_temps</li>
+                <li class="fk">🔗 id_livre</li>
+                <li class="fk">🔗 id_client</li>
+                <li class="measure">📊 quantite</li>
+                <li class="measure">📊 prix_unitaire</li>
+                <li class="measure">📊 chiffre_affaires</li>
+              </ul>
+            </div>
+
+            <span class="star-connector">——</span>
+
+            <div class="star-table">
+              <h4>👤 DIM_CLIENT</h4>
+              <ul class="col-list">
+                <li class="pk">🔑 id_client</li>
+                <li>nom</li>
+                <li>ville</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Ligne basse : connexion TEMPS -->
+          <div class="star-row" style="margin-top:-8px;color:var(--text-dim)">
+            <div style="font-size:22px;margin-left:2px;">|</div>
+          </div>
+
+          <!-- Légende -->
+          <div style="display:flex;gap:20px;margin-top:8px;font-size:11px;color:var(--text-muted);">
+            <span><span style="color:var(--warning)">🔑</span> Clé primaire</span>
+            <span><span style="color:var(--accent2)">🔗</span> Clé étrangère</span>
+            <span><span style="color:var(--success)">📊</span> Mesure</span>
+          </div>
+
+        </div>
+
+        <!-- Stack technique -->
+        <div class="section-title">Stack technique</div>
+        <div class="kpi-grid">
+          <div class="kpi-card blue">
+            <div class="kpi-icon">☕</div>
+            <div class="kpi-label">ETL</div>
+            <div class="kpi-value" style="font-size:18px;">BenETL</div>
+            <div class="kpi-sub">Java · JDBC · CSV</div>
+          </div>
+          <div class="kpi-card green">
+            <div class="kpi-icon">🐘</div>
+            <div class="kpi-label">Base de données</div>
+            <div class="kpi-value" style="font-size:18px;">PostgreSQL 18</div>
+            <div class="kpi-sub">Schéma en étoile</div>
+          </div>
+          <div class="kpi-card pink">
+            <div class="kpi-icon">🐍</div>
+            <div class="kpi-label">Backend</div>
+            <div class="kpi-value" style="font-size:18px;">Flask</div>
+            <div class="kpi-sub">Python · psycopg2 · REST API</div>
+          </div>
+          <div class="kpi-card cyan">
+            <div class="kpi-icon">📈</div>
+            <div class="kpi-label">Frontend</div>
+            <div class="kpi-value" style="font-size:18px;">Chart.js</div>
+            <div class="kpi-sub">HTML5 · CSS3 · JavaScript</div>
+          </div>
+        </div>
+
+      </section>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<script src="/static/app.js"></script>
+</body>
+</html>
